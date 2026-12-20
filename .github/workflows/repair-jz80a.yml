@@ -1,0 +1,51 @@
+name: Repair JZ80A question images
+on:
+  push:
+    paths:
+      - '.github/workflows/repair-jz80a.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Rebuild question images
+        run: |
+          curl --fail --location --retry 3 'https://www.nichimu.or.jp/vc-files/kshiken/pdf/siken/4/riku-toku-1-kogaku-a.pdf' -o /tmp/jz80a.pdf
+          python - <<'PY'
+          import fitz, re, json, pathlib, hashlib
+          pdf=pathlib.Path('/tmp/jz80a.pdf')
+          assert hashlib.sha256(pdf.read_bytes()).hexdigest() == 'c10389e5ed2e9d7138aaf7d5dbeea235cee8ca1175c7c2fef3fddac607d8a88a', 'Source PDF differs from original'
+          doc=fitz.open(pdf)
+          bounds=[[127.7,285.0,455.8,621.6,787.0,985],[60.4,310.9,497.4,651.8,821.9,985],[60.4,220.2,393.7,598.3,805.9,985],[60.4,251.9,394.6,551.9,710.3,985],[62.8,325.8,611.0,985],[59.3,985]]
+          out=pathlib.Path('questions');out.mkdir(exist_ok=True)
+          n=0
+          for page, ys in zip(doc,bounds):
+              for y0,y1 in zip(ys,ys[1:]):
+                  n+=1
+                  clip=fitz.Rect(43,y0-7,690,y1-8)
+                  page.get_pixmap(matrix=fitz.Matrix(2,2),clip=clip,alpha=False).save(out/f'q{n:02}.png')
+          assert n==24
+          p=pathlib.Path('index.html')
+          s=p.read_text()
+          imgs=[f'questions/q{i:02}.png' for i in range(1,25)]
+          s,n=re.subn(r'const imgs=\[.*?\],\s*key=',lambda m:'const imgs='+json.dumps(imgs)+', key=',s,count=1,flags=re.S)
+          assert n==1
+          old="$('basicLink').href=i===1?'basic-02.html':'basic.html';$('basicLink').textContent=i===1?'← 基礎知識：標本化定理':i===0?'← 基礎知識：多重通信方式':'← 基礎知識トレーニング';"
+          new="const topics=['多重通信方式','標本化定理','直流回路','並列共振回路','T形抵抗減衰器','進行波管','FET'];$('basicLink').hidden=!(i>=0&&i<topics.length);$('basicLink').href=i===0?'basic.html':'basic-'+String(i+1).padStart(2,'0')+'.html';$('basicLink').textContent='← 基礎知識：'+(topics[i]||'');"
+          s=s.replace(old,new)
+          p.write_text(s)
+          PY
+      - name: Commit repaired images and index
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add questions index.html
+          git diff --cached --quiet || git commit -m 'Restore all 24 original question images'
+          git push
