@@ -2,7 +2,7 @@
 (()=>{
  const get=id=>document.getElementById(id);
  const labels=window.SANRIKUTOKU_CATEGORIES.labels, data=window.SANRIKUTOKU_STUDY;
- const tabs=[...document.querySelectorAll('.study-tabs button')], panels={practice:get('practicePanel'),textbook:get('textbookPanel'),glossary:get('glossaryPanel')};
+ const tabs=[...document.querySelectorAll('.study-tabs button')], panels={practice:get('practicePanel'),textbook:get('textbookPanel'),glossary:get('glossaryPanel'),formula:get('formulaPanel')};
  const make=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el};
  // Only explicitly matched phrases are highlighted; keep content safe as text.
  function markText(tag,text,phrases=[]){
@@ -19,7 +19,7 @@
   if(!Object.prototype.hasOwnProperty.call(panels,name))return;
   Object.entries(panels).forEach(([key,el])=>el.hidden=key!==name);
   tabs.forEach(b=>{b.classList.toggle('active',b.dataset.study===name);b.setAttribute('aria-pressed',String(b.dataset.study===name))});
-  const url=new URL(location.href);if(name==='practice')url.searchParams.delete('view');else url.searchParams.set('view',name);if(url.href!==location.href)history.replaceState(null,'',url);
+  const url=new URL(location.href);if(url.hash==='#formulaBook')url.hash='';if(name==='practice')url.searchParams.delete('view');else url.searchParams.set('view',name);if(url.href!==location.href)history.replaceState(null,'',url);
   if(returnTop){tabs.find(b=>b.dataset.study===name)?.focus({preventScroll:true});document.querySelector('.study-tabs').scrollIntoView({block:'start'})}
  }
  document.querySelectorAll('[data-study]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.study,b.classList.contains('study-return'))));
@@ -57,5 +57,5 @@
   if(!count)glossaryOut.append(make('p','該当する用語がありません。検索語を変えてください。','muted'))
  }
  textFilter.addEventListener('change',renderText);search.addEventListener('input',renderGlossary);subjectFilter.addEventListener('change',renderGlossary);
- renderText();renderGlossary();const initial=new URLSearchParams(location.search).get('view');show(['textbook','glossary'].includes(initial)?initial:'practice');if(initial==='glossary'&&location.hash==='#formulaBook'){get('formulaBook').open=true;requestAnimationFrame(()=>get('formulaBook').scrollIntoView({block:'start'}))}
+ renderText();renderGlossary();const initial=new URLSearchParams(location.search).get('view');show(initial==='glossary'&&location.hash==='#formulaBook'?'formula':['textbook','glossary','formula'].includes(initial)?initial:'practice');
 })();
