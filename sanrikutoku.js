@@ -1,24 +1,50 @@
 'use strict';
-const {subjects,examples}=window.SANRIKUTOKU_DATA;
 const $=id=>document.getElementById(id);
-const storageKey='sanrikutoku-past-v1';
-let records={};let marked={};let view='all';let index=0;let list=[];let retries=new Set();
-try{const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');records=saved.records||{};marked=saved.marked||{}}catch{}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify({records,marked}))}catch{}}
-const years=[...new Set(subjects.map(s=>s.year))];
-years.forEach(y=>{const o=document.createElement('option');o.textContent=y;$('year').append(o)});
-examples.forEach(e=>{const li=document.createElement('li'),a=document.createElement('a');a.textContent=e.label+' PDF';a.href=e.pdf;a.target='_blank';a.rel='noopener';li.append(a);$('examples').append(li)});
-function current(){return subjects.find(s=>s.year===$('year').value&&s.subject===$('subject').value)}
-function qid(s,i){return s.id+':'+i}
-function tally(ss){let done=0,right=0,total=0;for(const s of ss){s.key.forEach((k,i)=>{total++;const a=records[qid(s,i)];if(Number.isInteger(a)&&a>=1&&a<=4){done++;if(a===k)right++}})}return{done,right,total}}
-function filtered(s){return s.key.map((_,i)=>i).filter(i=>{const key=qid(s,i),a=records[key];return view==='wrong'?a!==undefined&&a!==s.key[i]:view==='new'?a===undefined:view==='mark'?!!marked[key]:true})}
-function start(){index=0;list=filtered(current());retries=new Set(view==='wrong'?list.map(i=>qid(current(),i)):[]);render()}
-function refreshPreview(s,i){const url=s.questions+'#page='+String(Math.floor(i/6)+1);$('questionPdf').href=url;$('errorPdf').href=url;const img=$('questionImage');const src='sanrikutoku-questions/'+s.id+'-'+String(s.first+i).padStart(2,'0')+'.webp';if(img.getAttribute('src')!==src){$('imageError').hidden=true;img.hidden=false;img.alt=s.year+' '+s.subject+' 第'+(s.first+i)+'問（問題文・選択肢・図）';img.src=src}}
-function go(j){index=Math.max(0,Math.min(list.length-1,j));render();$('questionTitle').focus({preventScroll:true});$('quiz').scrollIntoView({block:'start'})}
-function render(){const s=current(),all=tally(subjects),one=tally([s]);$('totalDone').textContent=all.done+' / '+all.total+'問';$('totalRate').textContent=all.done?Math.round(all.right/all.done*100)+'%':'—';$('totalProgress').max=all.total;$('totalProgress').value=all.done;$('sessionStats').textContent='演習 '+one.done+'/12問　正解 '+one.right+'問　得点 '+one.right*5+'/60点';$('modes').querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.mode===view);b.setAttribute('aria-pressed',String(b.dataset.mode===view))});$('qnav').replaceChildren();$('choices').replaceChildren();$('feedback').textContent='';$('feedback').className='';$('answerPdf').href=s.answers;$('fallback').href=s.fallback;const i=list[index];$('quiz').hidden=false;
-list.forEach((n,j)=>{const b=document.createElement('button'),a=records[qid(s,n)];b.textContent=s.first+n;b.className=[j===index?'active':'',a===undefined?'':a===s.key[n]?'ok':'bad'].filter(Boolean).join(' ');b.setAttribute('aria-current',j===index?'step':'false');b.onclick=()=>go(j);$('qnav').append(b)});
-$('prev').disabled=index<=0||i===undefined;$('next').disabled=i===undefined||index>=list.length-1;$('mark').disabled=i===undefined;
-$('questionContent').hidden=i===undefined;$('position').textContent=i===undefined?'':(index+1)+' / '+list.length+'問';if(i===undefined){$('questionTitle').textContent='対象の問題はありません';$('questionPdf').href=s.questions;return}
-$('questionTitle').textContent='第'+(s.first+i)+'問';refreshPreview(s,i);const k=qid(s,i),a=retries.has(k)?undefined:records[k];$('retry').hidden=a===undefined;$('mark').textContent=marked[k]?'★ 保存済み':'☆ 保存';for(let n=1;n<=4;n++){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-label','選択肢 '+n);b.setAttribute('aria-pressed',String(a===n));b.className=a!==undefined?(n===s.key[i]?'ok':a===n?'bad':''):'';b.disabled=a!==undefined;if(a!==undefined&&n===s.key[i])b.setAttribute('aria-label','選択肢 '+n+' 正答');b.onclick=()=>{records[k]=n;retries.delete(k);save();render();$('next').focus({preventScroll:true})};$('choices').append(b)}if(a!==undefined){const correct=a===s.key[i];$('feedback').textContent=correct?'○ 正解！':'× 不正解　正答：'+s.key[i];$('feedback').className=correct?'ok':'bad'}}
-$('year').onchange=()=>{view='all';start()};$('subject').onchange=()=>{view='all';start()};$('modes').onclick=e=>{const b=e.target.closest('button[data-mode]');if(b){view=b.dataset.mode;start()}};$('prev').onclick=()=>go(index-1);$('next').onclick=()=>go(index+1);
-$('mark').onclick=()=>{const i=list[index];if(i===undefined)return;const k=qid(current(),i);marked[k]=!marked[k];save();render()};$('questionImage').onerror=()=>{$('questionImage').hidden=true;$('imageError').hidden=false};$('retry').onclick=()=>{const i=list[index];if(i!==undefined){retries.add(qid(current(),i));render();$('choices').querySelector('button')?.focus()}};$('reset').onclick=()=>{if(confirm('三陸特の学習記録だけを削除しますか？')){records={};marked={};save();view='all';start()}};start();
+const pastSubjects=window.SANRIKUTOKU_DATA.subjects;
+const cbtSets=window.SANRIKUTOKU_CBT;
+const stores={past:'sanrikutoku-past-v1',cbt:'sanrikutoku-cbt-v1'};
+const state={past:{records:{},marked:{}},cbt:{records:{},marked:{}}};
+for(const type of Object.keys(stores)){try{const s=JSON.parse(localStorage.getItem(stores[type])||'{}');state[type]={records:s.records||{},marked:s.marked||{}}}catch{}}
+function save(type){try{localStorage.setItem(stores[type],JSON.stringify(state[type]))}catch{}}
+const past=pastSubjects.flatMap(s=>s.key.map((answer,i)=>({type:'past',key:s.id+':'+i,range:s.year,origin:s.year,subject:s.subject,number:s.first+i,answer,source:s.questions+'#page='+String(Math.floor(i/6)+1),answers:s.answers,fallback:s.fallback,image:'sanrikutoku-questions/'+s.id+'-'+String(s.first+i).padStart(2,'0')+'.webp'})));
+const cbt=[...cbtSets].sort((a,b)=>a.set-b.set||({'法規':0,'無線工学':1}[a.subject]-{'法規':0,'無線工学':1}[b.subject])).flatMap(s=>s.questions.map(q=>({...q,type:'cbt',key:s.id+':'+q.number,range:'CBT No.'+s.set,origin:'CBT公式例題 No.'+s.set,subject:s.subject,source:s.pdf})));
+const questions=[...past,...cbt];
+const requestedType=new URLSearchParams(location.search).get('tab');
+let type=['past','cbt'].includes(requestedType)?requestedType:'all',view='all',list=[],pos=0,orders=new Map(),retrying=new Set();
+function typeQuestions(){return questions.filter(q=>type==='all'||q.type===type)}
+function refreshRanges(){const pool=typeQuestions(),select=$('range');select.replaceChildren();const all=document.createElement('option');all.value='all';all.textContent='すべて（'+pool.length+'問）';select.append(all);for(const range of [...new Set(pool.map(q=>q.range))]){const o=document.createElement('option');o.value=range;o.textContent=range+'（'+pool.filter(q=>q.range===range).length+'問）';select.append(o)}select.value='all'}
+const id=q=>q.type+':'+q.key;
+const record=q=>state[q.type].records[q.key];
+const marked=q=>!!state[q.type].marked[q.key];
+const valid=a=>Number.isInteger(a)&&a>=1&&a<=4;
+function tally(qs){let done=0,right=0;for(const q of qs){const a=record(q);if(valid(a)){done++;if(a===q.answer)right++}}return{done,right,total:qs.length}}
+function selected(){const r=$('range').value,s=$('subject').value;return typeQuestions().filter(q=>(r==='all'||q.range===r)&&(s==='all'||q.subject===s))}
+function shuffle(){const a=[0,1,2,3];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function order(q){if(q.type==='past')return[0,1,2,3];const k=id(q);if(!orders.has(k))orders.set(k,shuffle());return orders.get(k)}
+function start(){list=selected().filter(q=>{const a=record(q);return view==='wrong'?valid(a)&&a!==q.answer:view==='new'?!valid(a):view==='mark'?marked(q):true});pos=0;orders=new Map();retrying=new Set(view==='wrong'?list.map(id):[]);render()}
+function go(i){if(!list.length)return;pos=Math.max(0,Math.min(list.length-1,i));render();$('questionTitle').focus({preventScroll:true});$('quiz').scrollIntoView({block:'start'})}
+function render(){
+const a=tally(questions),t=tally(selected());$('totalDone').textContent=a.done+' / '+a.total+'問';$('totalRate').textContent=a.done?Math.round(a.right/a.done*100)+'%':'—';$('totalProgress').max=a.total;$('totalProgress').value=a.done;$('sessionStats').textContent='絞り込み '+t.total+'問　演習 '+t.done+'問　正解 '+t.right+'問';
+$('typeTabs').querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.type===type);b.setAttribute('aria-pressed',String(b.dataset.type===type))});$('modes').querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.mode===view);b.setAttribute('aria-pressed',String(b.dataset.mode===view))});
+const nav=$('qnav');nav.replaceChildren();nav.disabled=!list.length;list.forEach((q,i)=>{const o=document.createElement('option'),r=record(q);o.value=String(i);o.textContent=(i+1)+'. '+q.origin+' '+q.subject+' 第'+q.number+'問'+(valid(r)?r===q.answer?' ○':' ×':'');nav.append(o)});if(list.length)nav.value=String(pos);else{const o=document.createElement('option');o.textContent='対象の問題なし';nav.append(o)}
+const q=list[pos];$('questionContent').hidden=!q;$('sourceLinks').hidden=!q;$('questionOrigin').textContent=q?q.origin+' ／ '+q.subject:'';$('position').textContent=q?(pos+1)+' / '+list.length+'問':'';$('questionTitle').textContent=q?'第'+q.number+'問':'対象の問題はありません';$('choices').replaceChildren();$('feedback').textContent='';$('feedback').className='';if(!q)return;
+const isCbt=q.type==='cbt';$('source').href=q.source;$('source').textContent=isCbt?'出典PDF（正答の網掛けあり）':'問題PDF';$('pastLinks').hidden=isCbt;if(!isCbt){$('fallback').href=q.fallback;$('answerPdf').href=q.answers}
+$('stem').hidden=!isCbt;$('stem').textContent=isCbt?q.text:'';$('figure').hidden=!q.figure;if(q.figure)$('figure').src=q.figure;else $('figure').removeAttribute('src');
+const img=$('questionImage');$('imageError').hidden=true;img.hidden=isCbt;if(!isCbt){$('errorPdf').href=q.source;img.alt=q.origin+' '+q.subject+' 第'+q.number+'問（問題文・選択肢・図）';if(img.getAttribute('src')!==q.image)img.src=q.image;else if(img.complete&&img.naturalWidth===0){img.hidden=true;$('imageError').hidden=false}}else img.removeAttribute('src');
+$('answerLabel').hidden=isCbt;$('choices').className=isCbt?'cbt-choices'+(q.choiceImages?' with-images':''):'choices';
+const k=id(q),r=retrying.has(k)?undefined:record(q),answered=valid(r),o=order(q);
+o.forEach((original,i)=>{const b=document.createElement('button');b.type='button';if(isCbt){b.className='cbt-choice';const num=document.createElement('span'),c=document.createElement('span');num.className='choice-number';num.textContent=(i+1)+'.';c.className='choice-text';if(q.choiceImages){const im=document.createElement('img');im.className='choice-image';im.src=q.choiceImages[original];im.alt='選択肢 '+(i+1)+' の回路図';c.append(im)}else c.textContent=q.choices[original];b.append(num,c)}else{b.textContent=i+1;b.setAttribute('aria-label','選択肢 '+(i+1))}
+b.disabled=answered;b.setAttribute('aria-pressed',String(answered&&r===original+1));if(answered){const correct=original+1===q.answer,wrong=r===original+1&&!correct;if(correct||wrong){b.classList.add(correct?'ok':'bad');if(isCbt){const label=document.createElement('span');label.className='answer-status';label.textContent=correct?'○ 正答':'× 選択';b.append(label)}else if(correct)b.setAttribute('aria-label','選択肢 '+(i+1)+' 正答')}}
+b.onclick=()=>{if(answered)return;state[q.type].records[q.key]=original+1;retrying.delete(k);save(q.type);render();if(!$('next').disabled)$('next').focus({preventScroll:true})};$('choices').append(b)});
+if(answered){const correct=r===q.answer;$('feedback').textContent=correct?'○ 正解！':'× 不正解　正答：'+(o.indexOf(q.answer-1)+1)+'番';$('feedback').className=correct?'ok':'bad'}
+$('prev').disabled=pos===0;$('next').disabled=pos>=list.length-1;$('mark').textContent=marked(q)?'★ 保存済み':'☆ 保存';$('retry').hidden=!answered;
+}
+$('typeTabs').onclick=e=>{const b=e.target.closest('button[data-type]');if(!b||type===b.dataset.type)return;type=b.dataset.type;const url=new URL(location.href);if(type==='all')url.searchParams.delete('tab');else url.searchParams.set('tab',type);history.replaceState(null,'',url);view='all';refreshRanges();start()};
+$('range').onchange=$('subject').onchange=()=>{view='all';start()};
+$('modes').onclick=e=>{const b=e.target.closest('button[data-mode]');if(b){view=b.dataset.mode;start()}};
+$('qnav').onchange=()=>go(Number($('qnav').value));$('prev').onclick=()=>go(pos-1);$('next').onclick=()=>go(pos+1);
+$('mark').onclick=()=>{const q=list[pos];if(!q)return;state[q.type].marked[q.key]=!marked(q);save(q.type);render()};
+$('retry').onclick=()=>{const q=list[pos];if(!q)return;retrying.add(id(q));orders.delete(id(q));render();$('choices').querySelector('button')?.focus()};
+$('questionImage').onerror=()=>{if(list[pos]?.type==='past'){$('questionImage').hidden=true;$('imageError').hidden=false}};
+$('reset').onclick=()=>{if(confirm('三陸特の過去問とCBT公式例題の学習記録をすべて削除しますか？')){for(const type of Object.keys(stores)){state[type]={records:{},marked:{}};save(type)}view='all';start()}};
+refreshRanges();start();
