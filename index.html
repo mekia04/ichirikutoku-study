@@ -5,26 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>無線資格過去問集</title>
 <script>const q=new URLSearchParams(location.search).get('q');if(q&&/^\d+$/.test(q)&&Number(q)>=1&&Number(q)<=24){location.replace('ichirikutoku.html?q='+encodeURIComponent(q));}</script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;color:#20242a;background:#fff;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
-.site-header{border-bottom:4px solid #263d58}
-.header-inner,main{max-width:850px;margin:0 auto;padding-left:24px;padding-right:24px}
-.header-inner{padding-top:26px;padding-bottom:20px}
-h1{font-size:28px;font-weight:700;letter-spacing:.035em;line-height:1.4;color:#223c58;margin:0}
-main{padding-top:36px;padding-bottom:72px}
-h2{font-size:18px;color:#223c58;line-height:1.4;margin:0;padding:0 0 13px;border-bottom:1px solid #a3adb9}
-.qualifications{list-style:none;padding:0;margin:0}
-.qualification{padding:22px 0;border-bottom:1px solid #dae0e5}
-h3{font-size:18px;font-weight:700;line-height:1.5;color:#20242a;margin:0 0 8px}
-.abbr{font-weight:400;color:#505a65;font-size:15px;white-space:nowrap}
-.links{display:flex;flex-wrap:wrap;column-gap:24px;row-gap:2px;margin:0;padding:0;list-style:none}
-.links a{display:inline-block;color:#234e7a;text-decoration:underline;text-underline-offset:4px;padding:8px 0;min-height:44px}
-a:hover{color:#122e4a;text-decoration-thickness:2px}
-a:focus-visible{outline:2px solid #345d85;outline-offset:4px}
-.note{font-size:13px;color:#5b6470;margin:4px 0 0}
-@media(max-width:600px){.header-inner,main{padding-left:18px;padding-right:18px}.header-inner{padding-top:20px;padding-bottom:16px}h1{font-size:25px}main{padding-top:28px}h3{font-size:17px}.qualification{padding:18px 0}.links{gap:0 20px}.links a{font-size:15px}.abbr{font-size:14px}}
-</style>
+<link rel="stylesheet" href="portal.css">
 </head>
 <body>
 <header class="site-header"><div class="header-inner"><h1>無線資格過去問集</h1></div></header>
@@ -47,5 +28,9 @@ a:focus-visible{outline:2px solid #345d85;outline-offset:4px}
 </li>
 </ul>
 </main>
+<footer class="site-footer"><nav class="footer-inner" aria-label="サイト内ナビゲーション">
+<a href="index.html" aria-current="page">ホーム</a>
+<a href="links.html">リンク集</a>
+</nav></footer>
 </body>
 </html>
