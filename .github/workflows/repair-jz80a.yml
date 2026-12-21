@@ -1,8 +1,5 @@
 name: Repair JZ80A question images
 on:
-  push:
-    paths:
-      - '.github/workflows/repair-jz80a.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -32,7 +29,7 @@ jobs:
                   clip=fitz.Rect(43,y0-7,690,y1-8)
                   page.get_pixmap(matrix=fitz.Matrix(2,2),clip=clip,alpha=False).save(out/f'q{n:02}.png')
           assert n==24
-          p=pathlib.Path('index.html')
+          p=pathlib.Path('ichirikutoku.html')
           s=p.read_text()
           imgs=[f'questions/q{i:02}.png' for i in range(1,25)]
           s,n=re.subn(r'const imgs=\[.*?\],\s*key=',lambda m:'const imgs='+json.dumps(imgs)+', key=',s,count=1,flags=re.S)
@@ -42,10 +39,10 @@ jobs:
           s=s.replace(old,new)
           p.write_text(s)
           PY
-      - name: Commit repaired images and index
+      - name: Commit repaired images and quiz
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add questions index.html
+          git add questions ichirikutoku.html
           git diff --cached --quiet || git commit -m 'Restore all 24 original question images'
           git push
