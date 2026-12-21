@@ -1,0 +1,8 @@
+/* Shared footer; deliberately independent of exercise layouts. */
+.site-footer{box-sizing:border-box;width:100%;margin-top:32px;border-top:1px solid #dae0e5;background:#fff;color:#505a65;font:14px/1.65 system-ui,sans-serif}
+.site-footer .footer-inner{box-sizing:border-box;max-width:850px;margin:0 auto;padding:14px 24px 6px;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 24px}
+.site-footer .footer-inner a{box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:8px 0;color:#234e7a;font:inherit;text-decoration:underline;text-underline-offset:3px;border:0;background:none;border-radius:0}
+.site-footer .footer-inner a[aria-current="page"]{font-weight:700}
+.site-footer .footer-inner a:focus-visible{outline:2px solid #345d85;outline-offset:3px}
+.site-footer .footer-copy{max-width:850px;margin:0 auto;padding:6px 24px 20px;color:#68717b;font-size:12px;line-height:1.6}
+@media(max-width:600px){.site-footer .footer-inner,.site-footer .footer-copy{padding-left:18px;padding-right:18px}.site-footer .footer-inner{column-gap:18px}}
