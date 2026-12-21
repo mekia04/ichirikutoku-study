@@ -9,3 +9,5 @@
 
 
 .inline-fraction{display:inline-flex;vertical-align:middle;flex-direction:column;align-items:stretch;text-align:center;line-height:1.15;margin:0 .15em}.fraction-top{border-bottom:1px solid currentColor;padding:0 .15em}.fraction-bottom{padding:0 .15em}
+
+.answer-explanation{margin:12px 0 16px;padding:12px 14px;background:#f2f6fa;border-left:3px solid #244b73;border-radius:6px;line-height:1.65;color:#24374a}.answer-explanation strong{font-size:.9rem}.answer-explanation p{margin:4px 0 0;font-size:.95rem}.answer-explanation[hidden]{display:none}
