@@ -46,5 +46,5 @@
   if(!count)glossaryOut.append(make('p','該当する用語がありません。検索語を変えてください。','muted'))
  }
  textFilter.addEventListener('change',renderText);search.addEventListener('input',renderGlossary);subjectFilter.addEventListener('change',renderGlossary);
- renderText();renderGlossary();const initial=new URLSearchParams(location.search).get('view');show(['textbook','glossary'].includes(initial)?initial:'practice')
+ renderText();renderGlossary();const initial=new URLSearchParams(location.search).get('view');show(['textbook','glossary'].includes(initial)?initial:'practice');if(initial==='glossary'&&location.hash==='#formulaBook'){get('formulaBook').open=true;requestAnimationFrame(()=>get('formulaBook').scrollIntoView({block:'start'}))}
 })();
