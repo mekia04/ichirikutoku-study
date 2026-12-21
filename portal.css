@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;color:#20242a;background:#fff;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+body{margin:0;color:#20242a;background:#f4f7fa;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
 .site-header{border-bottom:4px solid #263d58}
 .header-inner,main{max-width:850px;margin:0 auto;padding-left:24px;padding-right:24px}
 .header-inner{padding-top:26px;padding-bottom:20px}
@@ -30,3 +30,5 @@ main{width:100%;flex:1}
 @media(max-width:600px){.footer-inner{padding-left:18px;padding-right:18px}}
 
 .info-block{margin-top:24px}.info-block h3{margin:0 0 8px;color:#223c58;font-size:17px}.info-block p,.info-block li{font-size:15px;line-height:1.85}.info-block p{margin:0 0 12px}.info-block ul{padding-left:1.4em}.info-block a{color:#234e7a;text-underline-offset:3px}.info-block .action-link{display:inline-block;padding:9px 16px;border:1px solid #234e7a;border-radius:3px;text-decoration:none;font-weight:600}.info-block .action-link:hover{background:#eef3f8}.info-block .notice{padding:12px 14px;border-left:3px solid #a3adb9;background:#f6f7f8}.info-block time{font-weight:600;color:#223c58}.history-list{padding:0;list-style:none}.history-list li{border-bottom:1px solid #dae0e5;padding:12px 0}.history-list time{display:block;font-size:14px}.site-footer{margin-top:0}
+
+.site-header,.site-footer{background:#fff}
